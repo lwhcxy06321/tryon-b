@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>影随试衣 · 照片级 AI 试穿</title>
+<title>影随试衣 · AR 试穿</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="styles.css?v=2">
+<link rel="stylesheet" href="styles.css?v=4">
 </head>
 <body>
 <div class="bg-grid"></div>
@@ -13,14 +13,73 @@
 <header class="topbar">
   <div class="brand">
     <div class="logo">影随<span>·</span>试衣</div>
-    <div class="tagline">照片级 AI 试穿 ｜ 一张照片，上衣 · 外套 · 下装 · 鞋子都能穿上身</div>
+    <div class="tagline">照片级 AI 试穿 ｜ 上衣 · 外套 · 下装 · 鞋子都能穿上身</div>
   </div>
+  <nav class="tabs" role="tablist">
+    <button id="tabAr" class="tab active" role="tab">◈ AR 试穿</button>
+    <button id="tabPhoto" class="tab" role="tab">🖼 照片试穿</button>
+  </nav>
   <div class="top-actions">
     <span id="engineBadge" class="badge">引擎检测中…</span>
     <button id="btnSettings" class="ghost">⚙ 引擎设置</button>
   </div>
 </header>
 
+<!-- ============ AR 试穿视图（默认） ============ -->
+<main id="arView" class="ar-view">
+  <div class="ar-intro">
+    <span class="step">1</span>选品类和单品 <span class="arrow">→</span>
+    <span class="step">2</span>开启摄像头（或看示例画面）<span class="arrow">→</span>
+    <span class="step">3</span>点「AR 试穿」，结果像真穿在脚上 / 身上
+  </div>
+
+  <div class="ar-cats" id="arCats"></div>
+  <div class="ar-rail" id="arRail"></div>
+
+  <div class="ar-stage">
+    <div class="ar-phone" id="arPhone">
+      <div class="ar-notch"></div>
+      <video id="arVideo" autoplay playsinline muted hidden></video>
+      <img id="arFrameImg" alt="试穿取景画面">
+      <div class="ar-glow"></div>
+      <div class="ar-hud">
+        <div class="ar-hud-left"><b>得物风 AR 试穿</b><span>实时取景 · 一键合成</span></div>
+        <div class="ar-hud-pill">● AR 科技生成</div>
+      </div>
+      <div id="arReticle" class="ar-reticle">
+        <i></i><i></i><i></i><i></i>
+        <span id="arReticleText">对准脚部</span>
+      </div>
+      <div id="arBusy" class="busy-mask" hidden>
+        <div class="spinner"></div>
+        <div id="arBusyText">AR 正在合成…</div>
+        <div class="dim small">通常 10–30 秒，请勿关闭页面</div>
+      </div>
+      <div id="arResultWrap" class="ar-result" hidden>
+        <img id="arResultImg" alt="AR 试穿结果">
+        <span class="ar-tag">AR 科技生成</span>
+      </div>
+      <div id="arTip" class="ar-tip">示例画面 · 点右侧「开启摄像头」可用实时取景</div>
+    </div>
+
+    <aside class="ar-side">
+      <h3>已选单品</h3>
+      <div id="arChosen" class="ar-chosen"></div>
+      <button id="btnArCamera" class="primary big">📷 开启摄像头 AR 取景</button>
+      <button id="btnArDemo" class="ghost">用示例画面</button>
+      <button id="btnArShoot" class="primary big ar-shoot">◉ AR 试穿</button>
+      <div class="btn-row" id="arResultActions" hidden>
+        <a id="btnArSave" class="ghost" download="ar-tryon.jpg">⬇ 保存结果</a>
+        <button id="btnArAgain" class="ghost">↺ 再试一次</button>
+      </div>
+      <div id="arNote" class="note" hidden></div>
+      <p class="ar-help">演示模式（未填 API Key）：<br>① 品类选「鞋子」+ 示例单品「白色复古跑鞋」→ 点「◉ AR 试穿」→ 看脚部特写换鞋效果；<br>② 在 上衣 / 外套 / 下装 里也选上示例 → 切换成全身示例画面 → 再点「◉ AR 试穿」看整套效果。<br>填了 API Key 并开启摄像头后，就是对着真实画面实时取景、一键出图。</p>
+    </aside>
+  </div>
+</main>
+
+<!-- ============ 照片试穿视图 ============ -->
+<div id="photoView" hidden>
 <main class="layout">
   <!-- 1 人物 -->
   <section class="panel">
@@ -79,6 +138,7 @@
   <h3>本次记录 <button id="btnClearHistory" class="link">清空</button></h3>
   <div id="historyGrid" class="gallery"></div>
 </section>
+</div><!-- /photoView -->
 
 <!-- 设置弹窗 -->
 <div id="settingsModal" class="modal" hidden>
@@ -125,6 +185,6 @@
 <div id="lightbox" hidden><img id="lightboxImg" alt="预览"></div>
 
 <footer class="foot">影随试衣 · B 线 ｜ 结果由 AI 生成，仅供试穿效果参考 · 请勿用于商业宣传</footer>
-<script src="app.js?v=2"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

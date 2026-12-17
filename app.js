@@ -95,7 +95,7 @@
   }
 
   // ---------- 提示词 ----------
-  function buildPrompt(garments) {
+  function buildPrompt(garments, opts = {}) {
     const order = ['top', 'coat', 'bottom', 'shoes'];
     const nameMap = { top: '上衣', coat: '外套', bottom: '下装', shoes: '鞋子' };
     const refs = [];
@@ -111,13 +111,14 @@
     if (map.shoes) actions.push(`把图1人物脚上的鞋子换成图${map.shoes}的这双鞋子`);
 
     return [
-      `图1是一张人物照片，${refs.join('，')}。`,
-      `请对图1人物完成换装：${actions.join('；')}。`,
+      `${opts.firstLine || '图1是一张人物照片'}，${refs.join('，')}。`,
+      `请对图1${opts.ar ? '中的目标' : '人物'}完成换装：${actions.join('；').replace(/图1人物/g, opts.ar ? '图1中的主体' : '图1人物')}。`,
       '要求：',
       '1. 保持图1人物的脸、发型、肤色、体型、姿势、手部动作和背景环境不变，不要改变人物身份；',
       '2. 新换上的衣物要像真实穿着一样贴合身体：肩线、腰线、袖长、裤长、鞋码与人物姿势和透视一致；',
       '3. 布料有自然的褶皱、垂坠、阴影和明暗过渡，颜色、图案和款式忠实于对应参考图，不要改款；',
-      '4. 成品质感是一张真实的手机或相机实拍照片，画面干净，不要添加文字、水印、拼贴或多余物品。'
+      '4. 成品质感是一张真实的手机或相机实拍照片，画面干净，不要添加文字、水印、拼贴或多余物品。',
+      ...(opts.ar ? ['5. 保持图1的取景构图、拍摄角度、光线和地面/背景完全一致，只改变穿着的商品，看起来像 AR 实时合成一样自然；画面里不要出现手机边框、界面、文字或角标。'] : [])
     ].join('\n');
   }
 
@@ -273,6 +274,8 @@
       state.demo = await res.json();
       renderSlots();
       renderDemoGallery();
+      renderArRail();
+      updateArScene();
       refreshButton();
     } catch (e) { /* 没有示例数据也能用 */ }
   }
@@ -596,6 +599,271 @@
     });
   }
 
+
+  // ============================================================
+  // AR 试穿视图（仿得物 AR：手机取景框 + 青绿发光边 + 一键合成）
+  // ============================================================
+  const AR_CATS = ['shoes', 'top', 'coat', 'bottom'];
+  const arState = { category: 'shoes', cameraOn: false, stream: null, busy: false, resultShown: false };
+
+  function catLabel(id) { const d = SLOT_DEFS.find(x => x.id === id); return d ? d.label : id; }
+  function slotLabel(id) { const d = SLOT_DEFS.find(x => x.id === id); return d ? d.en : id; }
+
+  function renderArCats() {
+    const wrap = $('arCats');
+    wrap.innerHTML = '';
+    for (const id of AR_CATS) {
+      const b = document.createElement('button');
+      b.className = 'ar-cat' + (arState.category === id ? ' active' : '');
+      b.innerHTML = `${catLabel(id)}${state.slots[id] ? '<span class="picked-dot"></span>' : ''}`;
+      b.addEventListener('click', () => { arState.category = id; renderArCats(); renderArRail(); });
+      wrap.appendChild(b);
+    }
+  }
+
+  function renderArRail() {
+    const rail = $('arRail');
+    rail.innerHTML = '';
+    const list = (state.demo && state.demo.garments && state.demo.garments[arState.category]) || [];
+    if (!list.length) {
+      const d = document.createElement('div');
+      d.className = 'dim small';
+      d.textContent = '示例单品加载中…';
+      rail.appendChild(d);
+      return;
+    }
+    const cur = state.slots[arState.category];
+    for (const g of list) {
+      const c = document.createElement('div');
+      c.className = 'ar-card' + (cur && cur.src === g.src ? ' active' : '');
+      const img = document.createElement('img');
+      img.src = g.src; img.alt = g.label;
+      const sp = document.createElement('span');
+      sp.textContent = g.label + (cur && cur.src === g.src ? ' ✓ 已选' : '');
+      c.append(img, sp);
+      c.addEventListener('click', () => {
+        if (cur && cur.src === g.src) delete state.slots[arState.category];
+        else state.slots[arState.category] = { src: g.src, demo: true, label: g.label };
+        resetArResult();
+        renderArCats(); renderArRail(); renderArChosen(); updateArScene(); renderSlots(); refreshButton();
+      });
+      rail.appendChild(c);
+    }
+  }
+
+  function renderArChosen() {
+    const wrap = $('arChosen');
+    wrap.innerHTML = '';
+    const picked = AR_CATS.filter(k => state.slots[k]);
+    if (!picked.length) {
+      wrap.innerHTML = '<span class="empty">还没有选择 — 点上面的单品卡片试试（演示请点「示例」款）</span>';
+      return;
+    }
+    for (const k of picked) {
+      const chip = document.createElement('span');
+      chip.className = 'ar-chip';
+      chip.textContent = `${catLabel(k)} · ${state.slots[k].label || ''}`;
+      const x = document.createElement('button');
+      x.textContent = '✕'; x.title = '移除';
+      x.addEventListener('click', () => {
+        delete state.slots[k];
+        resetArResult();
+        renderArCats(); renderArRail(); renderArChosen(); updateArScene(); renderSlots(); refreshButton();
+      });
+      chip.appendChild(x);
+      wrap.appendChild(chip);
+    }
+  }
+
+  function arIsShoesOnly() { return !state.slots.top && !state.slots.coat && !state.slots.bottom; }
+  function arDemoScene() {
+    if (!state.demo || !state.demo.ar || !state.demo.ar.scenes) return 'demo/person.jpg';
+    const id = arIsShoesOnly() ? 'shoes' : 'body';
+    const sc = state.demo.ar.scenes.find(s => s.id === id);
+    return sc ? sc.src : state.demo.person;
+  }
+
+  function updateArScene() {
+    // 取景画面（示例）
+    const sc = arDemoScene();
+    const img = $('arFrameImg');
+    if (img.getAttribute('src') !== sc) img.src = sc;
+    // 准星
+    const ret = $('arReticle');
+    const shoesOnly = arIsShoesOnly();
+    ret.className = 'ar-reticle ' + (shoesOnly ? 'mode-shoes' : 'mode-body');
+    $('arReticleText').textContent = shoesOnly ? '对准脚部 · 自动贴合' : '对准全身 · 自动贴合';
+    // 提示条
+    const tip = $('arTip');
+    if (arState.cameraOn) tip.hidden = true;
+    else { tip.hidden = false; tip.textContent = '示例画面 · 点右侧「📷 开启摄像头 AR 取景」可用实时画面'; }
+  }
+
+  function resetArResult() {
+    arState.resultShown = false;
+    $('arResultWrap').hidden = true;
+    $('arResultActions').hidden = true;
+    $('arNote').hidden = true;
+  }
+
+  function arNote(text, kind = '') {
+    const el = $('arNote');
+    if (!text) { el.hidden = true; return; }
+    el.hidden = false; el.className = 'note' + (kind ? ' ' + kind : ''); el.innerHTML = text;
+  }
+
+  function setArBusy(on, text) {
+    arState.busy = on;
+    $('arBusy').hidden = !on;
+    if (text) $('arBusyText').textContent = text;
+    $('btnArShoot').disabled = on;
+  }
+
+  function showArResult(src, meta = {}) {
+    $('arResultImg').src = src;
+    $('arResultWrap').hidden = false;
+    $('arResultActions').hidden = false;
+    arState.resultShown = true;
+    const a = $('btnArSave');
+    a.href = src;
+    a.download = 'ar-tryon-' + Date.now() + '.jpg';
+    if (meta.demo) arNote('演示模式（未填 API Key）：显示的是预生成的示例结果。填 Key 并开启摄像头后，就是对你眼前的真实画面实时合成。');
+    else if (meta.elapsed) arNote(`✅ AR 合成完成，用时 ${(meta.elapsed / 1000).toFixed(1)} 秒${meta.model ? ' · ' + meta.model : ''}`);
+  }
+
+  function arChosenAllDemo() {
+    const chosen = {};
+    for (const k of AR_CATS) {
+      const cur = state.slots[k];
+      if (!cur) continue;
+      if (!cur.demo) return null;
+      chosen[k] = cur.src;
+    }
+    return Object.keys(chosen).length ? chosen : null;
+  }
+
+  async function startArCamera() {
+    if (arState.cameraOn) return;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      arNote('当前环境不支持摄像头（需用 https 或 localhost 打开页面）。先用示例画面看效果。', 'bad');
+      return;
+    }
+    try {
+      arState.stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 1706 } },
+        audio: false
+      });
+      const v = $('arVideo');
+      v.srcObject = arState.stream;
+      v.hidden = false;
+      $('arFrameImg').hidden = true;
+      arState.cameraOn = true;
+      resetArResult();
+      $('btnArCamera').textContent = '● 摄像头已开启（实时取景）';
+      updateArScene();
+      arNote('实时取景中：把镜头对准脚 / 身体，选好单品后点「◉ AR 试穿」。');
+    } catch (e) {
+      arNote('打不开摄像头：' + escapeHtml(e.message || '') + '<br>已继续使用示例画面。', 'bad');
+    }
+  }
+
+  function stopArCamera() {
+    if (arState.stream) { arState.stream.getTracks().forEach(t => t.stop()); arState.stream = null; }
+    const v = $('arVideo');
+    v.srcObject = null; v.hidden = true;
+    $('arFrameImg').hidden = false;
+    arState.cameraOn = false;
+    $('btnArCamera').textContent = '📷 开启摄像头 AR 取景';
+    updateArScene();
+  }
+
+  function captureArFrame() {
+    const v = $('arVideo');
+    const vw = v.videoWidth, vh = v.videoHeight;
+    if (!vw || !vh) return null;
+    const scale = Math.min(1, MAX_EDGE.person / Math.max(vw, vh));
+    const c = document.createElement('canvas');
+    c.width = Math.round(vw * scale); c.height = Math.round(vh * scale);
+    c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.92);
+  }
+
+  async function arShoot() {
+    if (arState.busy) return;
+    const chosen = AR_CATS.filter(k => state.slots[k]);
+    if (!chosen.length) { arNote('请先在上面选一件单品（演示模式请点「示例」款）。', 'bad'); return; }
+    resetArResult();
+    const hasKey = !!state.config.apiKey;
+
+    if (!hasKey) {
+      if (arState.cameraOn) {
+        arNote('已开启摄像头，但还没填 API Key：实时画面需要 Key 才能合成。<br>点右上角「⚙ 引擎设置」填火山方舟 API Key；或点「用示例画面」先看演示效果。', 'bad');
+        return;
+      }
+      const allDemo = arChosenAllDemo();
+      const scene = arDemoScene();
+      const presets = (state.demo && state.demo.ar && state.demo.ar.presets) || [];
+      const preset = allDemo && presets.find(p => p.scene === scene && sameSlots(p.garments || {}, allDemo));
+      if (preset) { showArResult(preset.result, { demo: true }); return; }
+      arNote('这个组合没有对应的示例结果。演示模式内置的 AR 预设：<br>· 只选「鞋子」→ 脚部特写换鞋<br>· 「上衣 + 下装 + 鞋子」→ 全身三件<br>· 「上衣 + 外套 + 下装 + 鞋子」→ 全身整套<br>（自己上传的单品 / 实时摄像头需填 API Key 生成）', 'bad');
+      return;
+    }
+
+    setArBusy(true, 'AR 正在合成…');
+    const t0 = performance.now();
+    try {
+      let frameSrc;
+      if (arState.cameraOn) {
+        frameSrc = captureArFrame();
+        if (!frameSrc) throw new Error('摄像头画面还没准备好，请稍等再点一次');
+      } else {
+        frameSrc = await toDataUrl($('arFrameImg').src, MAX_EDGE.person);
+      }
+      const images = [frameSrc];
+      const garmentsForPrompt = {};
+      for (const k of ['top', 'coat', 'bottom', 'shoes']) {
+        if (!state.slots[k]) continue;
+        images.push(await toDataUrl(state.slots[k].src, MAX_EDGE.garment));
+        garmentsForPrompt[k] = true;
+      }
+      setArBusy(true, 'AR 正在合成（约 10–30 秒）…');
+      const firstLine = arState.cameraOn
+        ? '图1是一张手机实时取景拍摄的照片'
+        : '图1是一张手机拍摄的照片';
+      const result = await callSeedream(images, buildPrompt(garmentsForPrompt, { ar: true, firstLine }));
+      showArResult(result, { elapsed: performance.now() - t0, model: currentModel().name.split('｜')[0].trim() });
+      pushHistory(result, 'AR · ' + currentModel().name.split('｜')[0].trim());
+    } catch (err) {
+      console.error(err);
+      arNote('合成失败：' + escapeHtml(err.message || String(err)), 'bad');
+    } finally {
+      setArBusy(false);
+    }
+  }
+
+  function switchView(which) {
+    const isAr = which === 'ar';
+    $('arView').hidden = !isAr;
+    $('photoView').hidden = isAr;
+    $('tabAr').classList.toggle('active', isAr);
+    $('tabPhoto').classList.toggle('active', !isAr);
+    if (!isAr) stopArCamera();
+    else updateArScene();
+  }
+
+  function initAr() {
+    $('tabAr').addEventListener('click', () => switchView('ar'));
+    $('tabPhoto').addEventListener('click', () => switchView('photo'));
+    $('btnArCamera').addEventListener('click', startArCamera);
+    $('btnArDemo').addEventListener('click', () => {
+      stopArCamera(); resetArResult(); arNote('已切换为示例画面：选好单品后点「◉ AR 试穿」看演示结果。');
+    });
+    $('btnArShoot').addEventListener('click', arShoot);
+    $('btnArAgain').addEventListener('click', () => { resetArResult(); arNote(''); });
+    renderArCats(); renderArRail(); renderArChosen(); updateArScene();
+    switchView('ar');
+  }
+
   // ---------- 启动 ----------
   function init() {
     loadConfig();
@@ -604,6 +872,7 @@
     renderSlots();
     renderEngineBadge();
     refreshButton();
+    initAr();
     loadDemo();
   }
 

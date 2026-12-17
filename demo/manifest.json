@@ -3,10 +3,30 @@
   "note": "演示模式示例数据：页面上选择完全相同的『示例人物 + 示例单品组合』时，无需 API Key 直接展示预生成结果。",
   "person": "demo/person.jpg",
   "garments": {
-    "top":    [{ "src": "demo/garments/top_shirt.jpg",    "label": "卡其色V领毛衣" }],
-    "coat":   [{ "src": "demo/garments/coat_jacket.jpg",  "label": "深卡其工装夹克" }],
-    "bottom": [{ "src": "demo/garments/bottom_pants.jpg", "label": "黑色阔腿西裤" }],
-    "shoes":  [{ "src": "demo/garments/shoes_sneaker.jpg","label": "白色复古跑鞋" }]
+    "top": [
+      {
+        "src": "demo/garments/top_shirt.jpg",
+        "label": "卡其色V领毛衣"
+      }
+    ],
+    "coat": [
+      {
+        "src": "demo/garments/coat_jacket.jpg",
+        "label": "深卡其工装夹克"
+      }
+    ],
+    "bottom": [
+      {
+        "src": "demo/garments/bottom_pants.jpg",
+        "label": "黑色阔腿西裤"
+      }
+    ],
+    "shoes": [
+      {
+        "src": "demo/garments/shoes_sneaker.jpg",
+        "label": "白色复古跑鞋"
+      }
+    ]
   },
   "presets": [
     {
@@ -41,5 +61,62 @@
       },
       "result": "demo/results/shoes.jpg"
     }
-  ]
+  ],
+  "ar": {
+    "scenes": [
+      {
+        "id": "shoes",
+        "title": "脚部特写",
+        "src": "demo/ar/scene_shoes.jpg"
+      },
+      {
+        "id": "body",
+        "title": "全身",
+        "src": "demo/person.jpg"
+      }
+    ],
+    "presets": [
+      {
+        "id": "ar-shoes",
+        "title": "AR 换鞋（脚部特写）",
+        "scene": "demo/ar/scene_shoes.jpg",
+        "garments": {
+          "shoes": "demo/garments/shoes_sneaker.jpg"
+        },
+        "result": "demo/ar/result_shoes.jpg"
+      },
+      {
+        "id": "ar-body-shoes",
+        "title": "全身 · 只换鞋",
+        "scene": "demo/person.jpg",
+        "garments": {
+          "shoes": "demo/garments/shoes_sneaker.jpg"
+        },
+        "result": "demo/results/shoes.jpg"
+      },
+      {
+        "id": "ar-body-casual",
+        "title": "全身 · 上衣+下装+鞋",
+        "scene": "demo/person.jpg",
+        "garments": {
+          "top": "demo/garments/top_shirt.jpg",
+          "bottom": "demo/garments/bottom_pants.jpg",
+          "shoes": "demo/garments/shoes_sneaker.jpg"
+        },
+        "result": "demo/results/casual.jpg"
+      },
+      {
+        "id": "ar-body-full",
+        "title": "全身 · 整套四件",
+        "scene": "demo/person.jpg",
+        "garments": {
+          "top": "demo/garments/top_shirt.jpg",
+          "coat": "demo/garments/coat_jacket.jpg",
+          "bottom": "demo/garments/bottom_pants.jpg",
+          "shoes": "demo/garments/shoes_sneaker.jpg"
+        },
+        "result": "demo/results/full.jpg"
+      }
+    ]
+  }
 }

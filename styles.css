@@ -338,3 +338,92 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   text-align: center; color: #4b5a6b; font-size: 12px;
   padding: 26px 16px 30px;
 }
+/* ======================= AR 试穿视图 ======================= */
+.tabs { display: flex; gap: 6px; padding: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; }
+.tab { border: none; background: transparent; color: var(--dim); padding: 7px 16px; border-radius: 999px; font-weight: 600; font-size: 13px; }
+.tab:hover { color: #fff; }
+.tab.active { background: linear-gradient(135deg, #0891b2, #22d3ee); color: #04121a; }
+
+.ar-view { position: relative; max-width: 1180px; margin: 0 auto; padding: 18px 24px 40px; display: flex; flex-direction: column; gap: 14px; }
+.ar-intro { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; color: var(--dim); }
+.ar-intro .arrow { color: var(--cyan); margin: 0 4px; }
+
+.ar-cats { display: flex; gap: 8px; flex-wrap: wrap; }
+.ar-cat { padding: 8px 18px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); font-size: 14px; }
+.ar-cat:hover { border-color: var(--cyan-dim); }
+.ar-cat.active { background: rgba(34, 211, 238, 0.14); border-color: var(--cyan); color: var(--cyan); font-weight: 700; }
+.ar-cat .picked-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); margin-left: 6px; vertical-align: middle; }
+
+.ar-rail { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; min-height: 118px; }
+.ar-card {
+  flex: 0 0 auto; width: 106px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel-2);
+  padding: 6px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; transition: all .15s ease;
+}
+.ar-card img { width: 88px; height: 88px; object-fit: contain; background: #f4f4f4; border-radius: 8px; }
+.ar-card span { font-size: 11px; color: var(--dim); text-align: center; line-height: 1.3; }
+.ar-card:hover { border-color: var(--cyan-dim); }
+.ar-card.active { border-color: var(--cyan); box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.25), 0 0 18px rgba(34, 211, 238, 0.25); }
+.ar-card.active span { color: var(--cyan); }
+
+.ar-stage { display: grid; grid-template-columns: minmax(0, 440px) minmax(260px, 1fr); gap: 26px; align-items: start; }
+@media (max-width: 860px) { .ar-stage { grid-template-columns: 1fr; } }
+
+/* 手机取景框（仿得物 AR 海报：深色机身 + 青绿发光边） */
+.ar-phone {
+  position: relative; width: 100%; aspect-ratio: 2 / 3; max-height: 74vh;
+  margin: 0 auto; border-radius: 34px; overflow: hidden;
+  background: #0a0f14;
+  border: 3px solid #22d3ee;
+  box-shadow: 0 0 0 5px rgba(34, 211, 238, 0.14), 0 0 42px rgba(34, 211, 238, 0.45), inset 0 0 30px rgba(0, 0, 0, 0.6);
+}
+.ar-notch { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); width: 92px; height: 18px; border-radius: 999px; background: #05080b; z-index: 6; border: 1px solid rgba(34, 211, 238, 0.3); }
+.ar-phone video, #arFrameImg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#arFrameImg { object-position: center 60%; transition: object-position .3s ease; }
+.ar-glow { position: absolute; inset: 0; pointer-events: none; z-index: 3;
+  background: linear-gradient(180deg, rgba(4, 10, 14, 0.72) 0%, transparent 22%, transparent 76%, rgba(4, 10, 14, 0.78) 100%);
+}
+.ar-hud { position: absolute; left: 16px; right: 16px; top: 40px; display: flex; justify-content: space-between; align-items: flex-start; z-index: 5; pointer-events: none; }
+.ar-hud-left { display: flex; flex-direction: column; gap: 2px; }
+.ar-hud-left b { font-size: 19px; letter-spacing: 1px; color: #fff; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.7); }
+.ar-hud-left span { font-size: 11px; color: rgba(255, 255, 255, 0.72); letter-spacing: 1px; }
+.ar-hud-pill { font-size: 11px; color: #04121a; background: var(--cyan); border-radius: 999px; padding: 4px 10px; font-weight: 700; box-shadow: 0 0 14px rgba(34, 211, 238, 0.6); white-space: nowrap; }
+
+.ar-reticle { position: absolute; left: 50%; width: 56%; aspect-ratio: 1.25 / 1; transform: translateX(-50%); z-index: 4; pointer-events: none; transition: all .35s ease; }
+.ar-reticle i { position: absolute; width: 22px; height: 22px; border: 3px solid var(--cyan); filter: drop-shadow(0 0 6px rgba(34, 211, 238, 0.9)); }
+.ar-reticle i:nth-child(1) { left: 0; top: 0; border-right: none; border-bottom: none; border-radius: 6px 0 0 0; }
+.ar-reticle i:nth-child(2) { right: 0; top: 0; border-left: none; border-bottom: none; border-radius: 0 6px 0 0; }
+.ar-reticle i:nth-child(3) { left: 0; bottom: 0; border-right: none; border-top: none; border-radius: 0 0 0 6px; }
+.ar-reticle i:nth-child(4) { right: 0; bottom: 0; border-left: none; border-top: none; border-radius: 0 0 6px 0; }
+.ar-reticle span { position: absolute; left: 50%; bottom: -24px; transform: translateX(-50%); font-size: 12px; color: var(--cyan); background: rgba(4, 12, 18, 0.72); padding: 2px 10px; border-radius: 999px; white-space: nowrap; letter-spacing: 1px; animation: pulse 1.6s ease-in-out infinite; }
+@keyframes pulse { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+.ar-reticle.mode-shoes { top: 46%; width: 58%; aspect-ratio: 1.45 / 1; }
+.ar-reticle.mode-body { top: 20%; width: 72%; aspect-ratio: 1 / 2.1; }
+.ar-reticle.mode-body span { bottom: -26px; }
+
+.ar-tip { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 5; font-size: 12px; color: #e6edf3; background: rgba(0, 0, 0, 0.55); border: 1px solid rgba(34, 211, 238, 0.35); padding: 5px 12px; border-radius: 999px; white-space: nowrap; max-width: 92%; overflow: hidden; text-overflow: ellipsis; }
+
+.ar-result { position: absolute; inset: 0; z-index: 7; background: #05080b; }
+.ar-result img { width: 100%; height: 100%; object-fit: cover; }
+.ar-result .ar-tag { position: absolute; right: 14px; top: 40px; font-size: 11px; color: #04121a; background: var(--cyan); border-radius: 999px; padding: 3px 10px; font-weight: 700; box-shadow: 0 0 14px rgba(34, 211, 238, 0.6); }
+
+.ar-side { display: flex; flex-direction: column; gap: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
+.ar-side h3 { margin: 0; font-size: 15px; }
+.ar-chosen { display: flex; flex-wrap: wrap; gap: 8px; min-height: 34px; align-items: center; }
+.ar-chosen .empty { font-size: 12px; color: var(--dim); }
+.ar-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 5px 6px 5px 10px; border-radius: 999px; border: 1px solid rgba(34, 211, 238, 0.45); background: rgba(34, 211, 238, 0.08); color: var(--text); }
+.ar-chip button { border: none; background: transparent; color: var(--dim); padding: 0 4px; font-size: 14px; cursor: pointer; }
+.ar-chip button:hover { color: var(--bad); }
+.ar-shoot { font-size: 18px; padding: 16px; letter-spacing: 2px; box-shadow: 0 0 26px rgba(34, 211, 238, 0.35); }
+.ar-help { margin: 4px 0 0; font-size: 12px; color: var(--dim); line-height: 1.7; }
+
+.tab { white-space: nowrap; }
+@media (max-width: 860px) {
+  .topbar { flex-wrap: wrap; padding: 12px 14px; gap: 10px; }
+  .brand { flex: 1 1 100%; }
+  .tagline { display: none; }
+  .tabs { order: 2; }
+  .top-actions { order: 3; margin-left: auto; }
+  .ar-view { padding: 12px 14px 30px; }
+  .section { margin: 8px 14px 0; }
+  .ar-phone { max-height: none; }
+}
