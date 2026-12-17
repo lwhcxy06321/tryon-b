@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>影随试衣 · 照片级 AI 试穿</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="styles.css?v=2">
+</head>
+<body>
+<div class="bg-grid"></div>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">影随<span>·</span>试衣</div>
+    <div class="tagline">照片级 AI 试穿 ｜ 一张照片，上衣 · 外套 · 下装 · 鞋子都能穿上身</div>
+  </div>
+  <div class="top-actions">
+    <span id="engineBadge" class="badge">引擎检测中…</span>
+    <button id="btnSettings" class="ghost">⚙ 引擎设置</button>
+  </div>
+</header>
+
+<main class="layout">
+  <!-- 1 人物 -->
+  <section class="panel">
+    <div class="panel-head"><span class="step">1</span><h2>人物照片</h2><span class="sub">全身 / 半身 / 坐姿都行</span></div>
+    <div id="personZone" class="dropzone person-zone" tabindex="0" title="点击或拖入图片">
+      <img id="personPreview" alt="人物照片" hidden>
+      <div id="personEmpty" class="drop-hint">
+        <div class="plus">＋</div>
+        <div>拖入 / 点击上传照片</div>
+        <div class="dim">光线均匀、人物占画面大部分，效果更好</div>
+      </div>
+    </div>
+    <input type="file" id="personFile" accept="image/*" hidden>
+    <div class="btn-row">
+      <button id="btnCamera" class="ghost">📷 摄像头拍照</button>
+      <button id="btnPersonDemo" class="ghost">用示例人物</button>
+    </div>
+  </section>
+
+  <!-- 2 单品 -->
+  <section class="panel">
+    <div class="panel-head"><span class="step">2</span><h2>要试穿的单品</h2><span class="sub">只选一件也行，整套也行</span></div>
+    <div id="slots" class="slots"></div>
+  </section>
+
+  <!-- 3 结果 -->
+  <section class="panel result-panel">
+    <div class="panel-head"><span class="step">3</span><h2>生成试穿效果</h2><span class="sub" id="costHint"></span></div>
+    <button id="btnGenerate" class="primary big">生成试穿效果</button>
+    <div id="resultBox" class="result-box">
+      <div id="resultEmpty" class="drop-hint">
+        <div class="dim">生成结果会显示在这里</div>
+      </div>
+      <img id="resultImg" alt="试穿结果" hidden>
+      <span id="aiTag" class="ai-tag" hidden>AI 生成</span>
+      <div id="busyMask" class="busy-mask" hidden>
+        <div class="spinner"></div>
+        <div id="busyText">AI 正在为你试穿…</div>
+        <div class="dim small">通常 10–30 秒，请勿关闭页面</div>
+      </div>
+    </div>
+    <div class="btn-row" id="resultActions" hidden>
+      <a id="btnDownload" class="ghost" download="tryon-result.jpg">⬇ 下载结果</a>
+      <button id="btnRegenerate" class="ghost">再来一张</button>
+    </div>
+    <div id="resultNote" class="note" hidden></div>
+  </section>
+</main>
+
+<section id="demoSection" class="section" hidden>
+  <h3>示例效果 <span class="dim">用示例人物 + 示例单品预先生成，不需要 API Key 也能看</span></h3>
+  <div id="demoGallery" class="gallery"></div>
+</section>
+
+<section id="historySection" class="section" hidden>
+  <h3>本次记录 <button id="btnClearHistory" class="link">清空</button></h3>
+  <div id="historyGrid" class="gallery"></div>
+</section>
+
+<!-- 设置弹窗 -->
+<div id="settingsModal" class="modal" hidden>
+  <div class="modal-card">
+    <h3>引擎设置</h3>
+    <p class="dim">B 线使用 <b>火山方舟 Seedream</b> 多图编辑模型完成照片级试穿：把人物照片和单品图一起交给模型，由它生成"真的穿上"的照片。没有 API Key 时只能看示例效果。</p>
+    <label>API Key（火山方舟 ARK）
+      <input id="inpKey" type="password" placeholder="粘贴你的 ARK API Key" autocomplete="off">
+    </label>
+    <label>模型
+      <select id="selModel"></select>
+    </label>
+    <label>输出尺寸
+      <select id="selSize">
+        <option value="1K">1K · 最省钱</option>
+        <option value="2K" selected>2K · 推荐</option>
+        <option value="3K">3K · 最清晰</option>
+      </select>
+    </label>
+    <div class="modal-actions">
+      <a class="link" href="https://console.volcengine.com/ark" target="_blank" rel="noopener">没有 Key？去火山方舟控制台开通 →</a>
+      <button id="btnCloseSettings" class="ghost">取消</button>
+      <button id="btnSaveSettings" class="primary">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 摄像头弹窗 -->
+<div id="cameraModal" class="modal" hidden>
+  <div class="modal-card camera-card">
+    <h3>站好，对准镜头</h3>
+    <div class="video-wrap">
+      <video id="cameraVideo" autoplay playsinline muted></video>
+      <div id="countdown" class="countdown" hidden>3</div>
+    </div>
+    <p class="dim">全身或半身入画，3 秒后自动拍照。</p>
+    <div class="modal-actions">
+      <button id="btnCameraCancel" class="ghost">取消</button>
+      <button id="btnCameraShoot" class="primary">立即拍</button>
+    </div>
+  </div>
+</div>
+
+<div id="lightbox" hidden><img id="lightboxImg" alt="预览"></div>
+
+<footer class="foot">影随试衣 · B 线 ｜ 结果由 AI 生成，仅供试穿效果参考 · 请勿用于商业宣传</footer>
+<script src="app.js?v=2"></script>
+</body>
+</html>

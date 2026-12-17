@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "note": "演示模式示例数据：页面上选择完全相同的『示例人物 + 示例单品组合』时，无需 API Key 直接展示预生成结果。",
+  "person": "demo/person.jpg",
+  "garments": {
+    "top":    [{ "src": "demo/garments/top_shirt.jpg",    "label": "卡其色V领毛衣" }],
+    "coat":   [{ "src": "demo/garments/coat_jacket.jpg",  "label": "深卡其工装夹克" }],
+    "bottom": [{ "src": "demo/garments/bottom_pants.jpg", "label": "黑色阔腿西裤" }],
+    "shoes":  [{ "src": "demo/garments/shoes_sneaker.jpg","label": "白色复古跑鞋" }]
+  },
+  "presets": [
+    {
+      "id": "full",
+      "title": "整套：上衣 + 外套 + 下装 + 鞋子",
+      "person": "demo/person.jpg",
+      "garments": {
+        "top": "demo/garments/top_shirt.jpg",
+        "coat": "demo/garments/coat_jacket.jpg",
+        "bottom": "demo/garments/bottom_pants.jpg",
+        "shoes": "demo/garments/shoes_sneaker.jpg"
+      },
+      "result": "demo/results/full.jpg"
+    },
+    {
+      "id": "casual",
+      "title": "三件：上衣 + 下装 + 鞋子",
+      "person": "demo/person.jpg",
+      "garments": {
+        "top": "demo/garments/top_shirt.jpg",
+        "bottom": "demo/garments/bottom_pants.jpg",
+        "shoes": "demo/garments/shoes_sneaker.jpg"
+      },
+      "result": "demo/results/casual.jpg"
+    },
+    {
+      "id": "shoes",
+      "title": "单品：只换鞋子",
+      "person": "demo/person.jpg",
+      "garments": {
+        "shoes": "demo/garments/shoes_sneaker.jpg"
+      },
+      "result": "demo/results/shoes.jpg"
+    }
+  ]
+}
